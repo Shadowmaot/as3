@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание ТЭК</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #6d28d9;
+            --accent-light: #f3e8ff;
+            --grad: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+            --white: #ffffff;
+            --text-main: #1e1b4b;
+            --text-muted: #64748b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: var(--grad);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        .main-container {
+            background: var(--white);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 35px;
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            padding: 40px 30px 25px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .week-badge {
+            display: inline-block;
+            background: var(--accent-light);
+            color: var(--accent);
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 25px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 5px;
+        }
+
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #f1f5f9;
+            border-radius: 18px;
+            background: #f8fafc;
+            color: #000; /* Черный текст для выбора */
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        select:focus {
+            border-color: var(--accent);
+            background: #fff;
+        }
+
+        .days-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 25px;
+            background: #fafafa;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .day-tab {
+            text-align: center;
+            padding: 10px;
+            border-radius: 15px;
+            cursor: pointer;
+            flex: 1;
+            margin: 0 4px;
+            transition: 0.3s;
+        }
+
+        .day-tab.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 8px 15px rgba(109, 40, 217, 0.3);
+        }
+
+        .day-tab span { display: block; font-size: 10px; font-weight: 800; opacity: 0.8; }
+        .day-tab b { font-size: 18px; }
+
+        .schedule-area {
+            padding: 25px;
+            min-height: 350px;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid #f1f5f9;
+            border-radius: 22px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+        .card:hover { border-color: #ddd; transform: translateX(4px); }
+
+        .c-tag {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--accent);
+            background: var(--accent-light);
+            padding: 4px 10px;
+            border-radius: 8px;
+            align-self: flex-start;
+        }
+
+        .c-title { font-size: 16px; font-weight: 700; color: var(--text-main); }
+
+        .c-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <header>
+        <h1>ТЭК РАСПИСАНИЕ</h1>
+        <div class="week-badge" id="weekDates">Загрузка дат...</div>
+        
+        <div class="controls">
+            <select id="courseSelect">
+                <option value="" disabled selected>Курс</option>
+                <option value="1">1 КУРС</option>
+                <option value="2">2 КУРС</option>
+            </select>
+            <select id="groupSelect" disabled>
+                <option value="" disabled selected>Группа</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="days-row" id="daysNav"></div>
+
+    <div class="schedule-area" id="scheduleBox">
+        <div class="empty">Выберите группу для начала работы</div>
+    </div>
+</div>
+
+<script>
+    // Верифицированные данные из ваших документов (1 курс.pdf и 2 курс.pdf)
+    const scheduleDB = {
+        "17 ОИСИР": {
+            1: [{t:"08:30", s:"Разговоры о важном", p:"Кл. руководитель", r:"-"}, {t:"10:25", s:"Технол. СиО ЦМИ", p:"Тен А.В.", r:"311"}, {t:"12:20", s:"Математика", p:"Шулятьева А.В.", r:"403"}],
+            2: [{t:"10:25", s:"История", p:"Широбокова Т.В.", r:"7"}, {t:"12:20", s:"Русский язык", p:"Назарова С.А.", r:"410"}, {t:"14:05", s:"Биология", p:"Валиуллина С.В.", r:"113"}],
+            3: [{t:"12:20", s:"Учебная практика", p:"Антонова Е.С.", r:"206"}, {t:"14:05", s:"Индивидуальный проект", p:"Красноперова К.Р.", r:"-"}],
+            4: [{t:"10:25", s:"Математика", p:"Шулятьева А.В.", r:"403"}, {t:"12:20", s:"История", p:"Воронин С.Л.", r:"-"}, {t:"14:05", s:"Физическая культура", p:"Шадрина М.В.", r:"-"}],
+            5: [{t:"08:30", s:"Техн. СиО ЦМИ", p:"Тен А.В.", r:"311"}, {t:"10:25", s:"География", p:"Белоусова И.С.", r:"212"}, {t:"12:20", s:"Информатика", p:"Быкова А.А.", r:"309"}]
+        },
+        "11 од": {
+            1: [{t:"08:30", s:"Разговоры о важном", p:"Кл. час", r:"-"}, {t:"10:25", s:"История", p:"Широбокова Т.В.", r:"7"}, {t:"12:20", s:"Гидравлика", p:"Белых В.А.", r:"-"}],
+            2: [{t:"10:25", s:"Русский язык", p:"Назарова С.А.", r:"410"}, {t:"12:20", s:"История", p:"Широбокова Т.В.", r:"7"}]
+        },
+        "21 од": {
+            1: [{t:"08:30", s:"Разговоры о важном", p:"Кл. час", r:"-"}, {t:"10:25", s:"Химия", p:"Валиуллина С.Е.", r:"113"}, {t:"12:20", s:"Разраб. н/г мест-ий", p:"Чурин Е.Л.", r:"110"}]
+        }
+    };
+
+    const groupList = {
+        "1": ["11 од", "12 ПАЭИРБ", "13 KPC", "14 KPC", "15 ОИСИР", "16 МОСИДР", "17 ОИСИР", "1PO-1", "1PO-2"],
+        "2": ["21 од", "22 ПБ ЗИРБ", "23 ПБКРС", "24 ПБКРС", "25 ОИСИР", "26 МОСИДР", "2PO-1", "2PO-2"]
+    };
+
+    const dayLabels = ["Пн", "Вт", "Ср", "Чт", "Пт"];
+    let selectedDay = new Date().getDay();
+    if (selectedDay === 0 || selectedDay === 6) selectedDay = 1;
+
+    function setupCalendar() {
+        const now = new Date();
+        const first = now.getDate() - now.getDay() + 1;
+        const monday = new Date(new Date().setDate(first));
+        const friday = new Date(new Date().setDate(first + 4));
+
+        const fmt = { day: '2-digit', month: '2-digit' };
+        document.getElementById('weekDates').innerText = 
+            `Неделя: ${monday.toLocaleDateString('ru-RU', fmt)} — ${friday.toLocaleDateString('ru-RU', fmt)}`;
+
+        const nav = document.getElementById('daysNav');
+        dayLabels.forEach((name, i) => {
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + i);
+            const tab = document.createElement('div');
+            tab.className = `day-tab ${i + 1 === selectedDay ? 'active' : ''}`;
+            tab.innerHTML = `<span>${name}</span><b>${date.getDate()}</b>`;
+            tab.onclick = () => {
+                document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                selectedDay = i + 1;
+                updateDisplay();
+            };
+            nav.appendChild(tab);
+        });
+    }
+
+    document.getElementById('courseSelect').onchange = function() {
+        const g = document.getElementById('groupSelect');
+        g.innerHTML = '<option value="" disabled selected>Группа</option>';
+        groupList[this.value].forEach(name => g.innerHTML += `<option value="${name}">${name}</option>`);
+        g.disabled = false;
+    };
+
+    document.getElementById('groupSelect').onchange = updateDisplay;
+
+    function updateDisplay() {
+        const group = document.getElementById('groupSelect').value;
+        const box = document.getElementById('scheduleBox');
+        if (!group) return;
+
+        const pairs = scheduleDB[group]?.[selectedDay] || [];
+        box.innerHTML = '';
+
+        if (pairs.length === 0) {
+            box.innerHTML = '<div class="empty">В этот день пар не найдено 🌿</div>';
+            return;
+        }
+
+        pairs.forEach(p => {
+            box.innerHTML += `
+                <div class="card">
+                    <span class="c-tag">🕒 ${p.t}</span>
+                    <div class="c-title">${p.s}</div>
+                    <div class="c-meta">
+                        <span>👤 ${p.p}</span>
+                        <span>🚪 Каб. ${p.r}</span>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    setupCalendar();
+</script>
+
+</body>
+</html>
